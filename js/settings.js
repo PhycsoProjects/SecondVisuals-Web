@@ -78,11 +78,11 @@ function renderProfile() {
   $('[data-fact="email"]').textContent = user.email || "—";
   $('[data-fact="provider"]').textContent = PROVIDERS[providerOf(user)] || providerOf(user);
   const created = profile && profile.createdAt && profile.createdAt.toDate ? profile.createdAt.toDate() : new Date(user.metadata.creationTime);
-  $('[data-fact="created"]').textContent = created.toLocaleDateString("uk-UA");
+  $('[data-fact="created"]').textContent = created.toLocaleDateString((window.SVI18n ? window.SVI18n.locale : "uk-UA"));
   const plan = $('[data-fact="plan"]');
   plan.innerHTML = "";
   if (premium && premium.active) {
-    plan.textContent = premium.forever ? "Преміум · назавжди" : "Преміум · до " + premium.until.toLocaleDateString("uk-UA");
+    plan.textContent = premium.forever ? "Преміум · назавжди" : "Преміум · до " + premium.until.toLocaleDateString((window.SVI18n ? window.SVI18n.locale : "uk-UA"));
   } else {
     plan.append("Безкоштовний · ");
     const a = document.createElement("a"); a.href = "pricing.html"; a.textContent = "Що дає Преміум"; plan.append(a);
@@ -273,6 +273,44 @@ $("[data-email-form]").addEventListener("submit", async (ev) => {
       ev.target.reset();
       toast("Лист надіслано на " + email + " (і на поточну пошту). Відкрий посилання — і email зміниться.");
     } catch (e) { toast(errorText(e), true); }
+  });
+});
+
+/* =========================================================
+   МОВА
+   ========================================================= */
+(function () {
+  const box = $("[data-lang-options]");
+  if (!box || !window.SVI18n) return;
+  const I = window.SVI18n;
+  box.setAttribute("data-no-i18n", "");
+  I.LANGS.forEach((l) => {
+    const label = document.createElement("label");
+    label.className = "theme-option lang-option";
+    label.innerHTML = `<input type="radio" name="site-lang" value="${l.code}"${l.code === I.lang ? " checked" : ""}><span class="lang-option__code">${l.short}</span><span class="theme-option__name">${l.name}</span>`;
+    box.append(label);
+  });
+  box.addEventListener("change", (e) => { if (e.target.name === "site-lang") I.set(e.target.value); });
+})();
+
+/* =========================================================
+   ЛАУНЧЕР І ПРИВАТНІСТЬ
+   ========================================================= */
+$("[data-revoke-launcher]").addEventListener("click", async (ev) => {
+  await busy(ev.currentTarget, async () => {
+    try {
+      await SV.revokeLauncherKeys();
+      toast("Вхід у лаунчері скасовано на всіх комп’ютерах.");
+    } catch (e) { toast(errorText(e), true); }
+  });
+});
+
+$("[data-export]").addEventListener("click", async (ev) => {
+  await busy(ev.currentTarget, async () => {
+    try {
+      await SV.exportMyData(account);
+      toast("Файл із твоїми даними збережено.");
+    } catch (e) { console.error("[settings] export", e); toast(errorText(e), true); }
   });
 });
 

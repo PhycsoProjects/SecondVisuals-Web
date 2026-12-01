@@ -46,7 +46,7 @@ function notice(text, isError) {
   status.appendChild(p);
 }
 
-const fmt = (ts) => (ts && ts.toDate ? ts.toDate().toLocaleString("uk-UA", { dateStyle: "medium", timeStyle: "short" }) : "щойно");
+const fmt = (ts) => (ts && ts.toDate ? ts.toDate().toLocaleString((window.SVI18n ? window.SVI18n.locale : "uk-UA"), { dateStyle: "medium", timeStyle: "short" }) : "щойно");
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 /* ---------- Форма ---------- */

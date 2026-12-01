@@ -75,3 +75,11 @@ language sql security definer set search_path = public, extensions as $$
 $$;
 revoke all on function public.revoke_launcher_token(text) from public;
 grant execute on function public.revoke_launcher_token(text) to anon, authenticated;
+
+-- Вийти в лаунчері на всіх комп'ютерах: усі ключі лаунчера цієї людини скасовуються
+create or replace function public.revoke_all_launcher_tokens() returns void
+language sql security definer set search_path = public as $$
+  delete from public.launcher_tokens where uid = auth.uid();
+$$;
+revoke all on function public.revoke_all_launcher_tokens() from public, anon;
+grant execute on function public.revoke_all_launcher_tokens() to authenticated;

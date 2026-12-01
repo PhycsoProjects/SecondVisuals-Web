@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Тема і колір акценту — до стилів, щоб не блимало (js/theme.js) -->
   <script src="js/theme.js"></script>
+  <!-- Сайт сам перекладає себе (js/i18n.js) — автопереклад браузера тільки заважав би -->
+  <meta name="google" content="notranslate">
+  <script defer src="js/i18n-data.js"></script>
+  <script defer src="js/i18n.js"></script>
   <title>Налаштування — Second Visuals</title>
   <meta name="description" content="Налаштування акаунта Second Visuals: профіль, фото, нік, тема, пароль.">
   <meta name="robots" content="noindex">
@@ -70,6 +74,9 @@
             <a href="#profile" data-needs-account>Профіль</a>
             <a href="#appearance">Вигляд</a>
             <a href="#security" data-needs-account>Безпека</a>
+            <a href="#language">Мова</a>
+            <a href="#launcher" data-needs-account>Лаунчер</a>
+            <a href="#privacy" data-needs-account>Приватність</a>
             <a href="#account" data-needs-account>Акаунт</a>
           </nav>
 
@@ -198,6 +205,62 @@
                   <button class="btn btn--primary btn--sm" type="submit">Надіслати лист на новий email</button>
                   <p class="form__hint">Адреса зміниться, коли ти відкриєш посилання з листа.</p>
                 </form>
+              </div>
+            </section>
+
+            <!-- ===== МОВА ===== -->
+            <section class="panel settings-card" id="language">
+              <h2>Мова</h2>
+              <p class="settings-sub">Мова всіх написів на сайті. Для акаунта зберігається — однаково на всіх пристроях.</p>
+              <div class="lang-options" role="radiogroup" aria-label="Мова" data-lang-options></div>
+            </section>
+
+            <!-- ===== ЛАУНЧЕР ===== -->
+            <section class="panel settings-card" id="launcher" data-needs-account hidden>
+              <h2>Лаунчер</h2>
+              <div class="settings-row">
+                <div>
+                  <strong>Завантажити лаунчер</strong>
+                  <p class="settings-sub">Установник для Windows. Увійти в лаунчер можна цим самим акаунтом.</p>
+                </div>
+                <a class="btn btn--primary btn--sm" href="https://github.com/PhycsoProjects/SecondVisuals-Web/releases/latest/download/SecondVisuals-Setup.exe">Завантажити</a>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <strong>Оперативна пам’ять і Java</strong>
+                  <p class="settings-sub">Налаштовуються в самому лаунчері: Налаштування → Гра та Java.</p>
+                </div>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <strong>Поведінка лаунчера</strong>
+                  <p class="settings-sub">Запуск разом із Windows, що робити після старту гри та мова — у лаунчері: Налаштування → Лаунчер.</p>
+                </div>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <strong>Вийти в лаунчері скрізь</strong>
+                  <p class="settings-sub">Скасовує вхід у лаунчері на всіх комп’ютерах. Потім у ньому треба буде увійти знову.</p>
+                </div>
+                <button class="btn btn--ghost btn--sm" type="button" data-revoke-launcher>Вийти скрізь</button>
+              </div>
+            </section>
+
+            <!-- ===== ПРИВАТНІСТЬ ===== -->
+            <section class="panel settings-card" id="privacy" data-needs-account hidden>
+              <h2>Приватність</h2>
+              <div class="settings-row">
+                <div>
+                  <strong>Що ми зберігаємо</strong>
+                  <p class="settings-sub">Пошту, нік, фото, налаштування вигляду й мови та звернення в підтримку. Пароль зберігається лише в захешованому вигляді.</p>
+                </div>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <strong>Завантажити мої дані</strong>
+                  <p class="settings-sub">Файл JSON із профілем, налаштуваннями та зверненнями в підтримку.</p>
+                </div>
+                <button class="btn btn--ghost btn--sm" type="button" data-export>Завантажити</button>
               </div>
             </section>
 

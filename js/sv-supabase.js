@@ -152,6 +152,16 @@ export async function loadAccount(user) {
   } catch (e) {
     console.warn("[account] avatar", e);
   }
+  // Мова з профілю — на всіх пристроях однакова (один раз за сеанс, щоб не крутити сторінку)
+  const wantLang = profile && profile.settings && profile.settings.lang;
+  if (wantLang && window.SVI18n && wantLang !== window.SVI18n.lang && window.SVI18n.LANGS.some((l) => l.code === wantLang)) {
+    try {
+      if (!sessionStorage.getItem("sv_lang_synced")) {
+        sessionStorage.setItem("sv_lang_synced", "1");
+        window.SVI18n.set(wantLang, { skipSave: true });
+      }
+    } catch (e) { /* немає доступу до sessionStorage — не страшно */ }
+  }
   // Тема з профілю — на всіх пристроях однакова
   if (profile && profile.settings && window.SVTheme) {
     window.SVTheme.set({ mode: profile.settings.theme, accent: profile.settings.accent }, { silent: true });
@@ -214,9 +224,18 @@ export async function signOut() {
 }
 
 /* ---------- Налаштування акаунта (settings.html) ---------- */
-export async function saveSettings(user, settings) {
-  ok(await sb.from("profiles").update({ settings: { theme: settings.mode, accent: settings.accent } }).eq("id", user.uid));
+export async function saveSettings(user, settings, lang) {
+  const l = lang || (window.SVI18n && window.SVI18n.lang) || "uk";
+  ok(await sb.from("profiles").update({ settings: { theme: settings.mode, accent: settings.accent, lang: l } }).eq("id", user.uid));
 }
+
+// Мову, обрану на сайті, зберігаємо в акаунті (i18n.js викликає це перед перезавантаженням сторінки)
+window.SV_LANG_SAVE = async (code) => {
+  const u = await currentUser();
+  if (!u) return;
+  const t = window.SVTheme ? window.SVTheme.get() : { mode: "dark", accent: "#5EE6C8" };
+  await saveSettings(u, t, code);
+};
 
 export async function saveNick(user, nick) {
   ok(await sb.from("profiles").update({ name: nick }).eq("id", user.uid));
@@ -255,6 +274,35 @@ export function notifyAccountChanged() {
 // Окремий ключ для лаунчера (сесію сайту лаунчеру не віддаємо)
 export async function createLauncherToken() {
   return ok(await sb.rpc("create_launcher_token"));
+}
+
+// Вийти в лаунчері на всіх комп'ютерах: усі його ключі скасовуються
+export async function revokeLauncherKeys() {
+  ok(await sb.rpc("revoke_all_launcher_tokens"));
+}
+
+// Усе, що сайт знає про людину, одним JSON-файлом
+export async function exportMyData(account) {
+  const tickets = await listMyTickets(account.user.uid);
+  for (const t of tickets) t.messages = (await listMessages(t.id)).map((m) => ({ from: m.from, text: m.text, at: m.at && m.at.toDate().toISOString() }));
+  const p = account.profile || {};
+  const iso = (x) => (x && x.toDate ? x.toDate().toISOString() : null);
+  const data = {
+    exportedAt: new Date().toISOString(),
+    account: { id: account.user.uid, email: account.user.email, nickname: account.user.displayName, createdAt: iso(p.createdAt), lastLoginAt: iso(p.lastLoginAt), signInMethod: providerOf(account.user) },
+    settings: p.settings || null,
+    premium: p.premium ? { forever: !!p.premium.forever, until: iso(p.premium.until) } : null,
+    hasAvatar: !!account.avatar,
+    supportTickets: tickets.map((t) => ({ id: t.id, status: t.status, message: t.message, createdAt: iso(t.createdAt), updatedAt: iso(t.updatedAt), messages: t.messages })),
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "second-visuals-my-data.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 /* =========================================================

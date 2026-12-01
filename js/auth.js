@@ -284,7 +284,7 @@
       if (prem && prem.active) {
         premEl.textContent = prem.forever
           ? "Преміум · назавжди"
-          : "Преміум · до " + prem.until.toLocaleDateString("uk-UA");
+          : "Преміум · до " + prem.until.toLocaleDateString((window.SVI18n ? window.SVI18n.locale : "uk-UA"));
       }
       const roleEl = $("[data-auth-role]");
       roleEl.hidden = !(account && account.admin);
