@@ -15,7 +15,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const fmtDate = (ts) => (ts && ts.toDate ? ts.toDate().toLocaleDateString("uk-UA") : "—");
 const fmtTime = (ts) => (ts && ts.toDate ? ts.toDate().toLocaleString("uk-UA", { dateStyle: "short", timeStyle: "short" }) : "щойно");
-const PROVIDERS = { password: "Email", "google.com": "Google" };
+const PROVIDERS = { password: "Email", "google.com": "Google", "microsoft.com": "Microsoft", "github.com": "GitHub" };
 const TICKET_STATUS = { new: "Нове", open: "Відповіли", closed: "Закрите" };
 
 let me = null;            // мій акаунт (див. loadAccount у sv-supabase.js)

@@ -8,10 +8,13 @@
 -- =========================================================
 
 -- ---------- Хто є хто ----------
+-- Власник визначається за підтвердженою поштою І способом входу: лише пошта+пароль або Google.
+-- Через Microsoft (Azure) email у токені може підробити чужий tenant (вразливість nOAuth), тому там права власника не дають.
 create or replace function public.is_owner() returns boolean
 language sql stable as $$
   select auth.uid() is not null
      and lower(coalesce(auth.jwt() ->> 'email', '')) = 'secondvisuals2@gmail.com'
+     and coalesce(auth.jwt() -> 'app_metadata' ->> 'provider', 'email') in ('email', 'google')
 $$;
 
 create table public.admins (

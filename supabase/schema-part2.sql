@@ -56,7 +56,8 @@ begin
       'banned', p.banned_at is not null,
       'settings', p.settings,
       'avatar', (select a.data from public.avatars a where a.uid = p.id),
-      'owner', (lower(u.email) = 'secondvisuals2@gmail.com' and u.email_confirmed_at is not null)
+      'owner', (lower(u.email) = 'secondvisuals2@gmail.com' and u.email_confirmed_at is not null
+                and coalesce(u.raw_app_meta_data ->> 'provider', 'email') in ('email', 'google'))
     )
     into r
     from public.launcher_tokens t

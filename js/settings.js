@@ -9,7 +9,7 @@ const { onAccount, saveSettings, saveAvatar, notifyAccountChanged, providerOf, R
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const PROVIDERS = { password: "Email і пароль", "google.com": "Google" };
+const PROVIDERS = { password: "Email і пароль", "google.com": "Google", "microsoft.com": "Microsoft", "github.com": "GitHub" };
 let account = null;
 
 /* ---------- Повідомлення внизу ---------- */

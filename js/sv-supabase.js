@@ -57,13 +57,18 @@ const ts = (s) => (s ? { toDate: () => new Date(s), toMillis: () => new Date(s).
 
 /* ---------- Користувач у зручному вигляді ---------- */
 export function isOwner(user) {
-  return !!user && user.emailVerified && (user.email || "").toLowerCase() === OWNER_EMAIL;
+  // Лише вхід поштою чи Google: у Microsoft email у токені може підробити чужий tenant (nOAuth)
+  return !!user && user.emailVerified && (user.email || "").toLowerCase() === OWNER_EMAIL
+    && ["password", "google.com"].includes(providerOf(user));
 }
 
 // Як людина увійшла: "password", "google.com"
 export function providerOf(user) {
   return (user.providerData[0] && user.providerData[0].providerId) || "password";
 }
+
+// Як Supabase називає спосіб входу -> як його називає сайт
+const PROVIDER_IDS = { email: "password", google: "google.com", azure: "microsoft.com", github: "github.com" };
 
 function shimUser(u, nameOverride) {
   const p = (u.app_metadata && u.app_metadata.provider) || "email";
@@ -73,7 +78,7 @@ function shimUser(u, nameOverride) {
     email: u.email || "",
     displayName: nameOverride != null ? nameOverride : (meta.name || meta.full_name || ""),
     emailVerified: !!u.email_confirmed_at,
-    providerData: [{ providerId: p === "email" ? "password" : p + ".com" }],
+    providerData: [{ providerId: PROVIDER_IDS[p] || p }],
     metadata: { creationTime: u.created_at },
   };
 }
@@ -85,7 +90,7 @@ function shimProfile(r) {
     id: r.id,
     email: r.email,
     name: r.name || "",
-    provider: r.provider === "email" ? "password" : r.provider + (r.provider === "google" ? ".com" : ""),
+    provider: PROVIDER_IDS[r.provider] || r.provider,
     createdAt: ts(r.created_at),
     lastLoginAt: ts(r.last_login_at),
     premium,
@@ -217,6 +222,14 @@ export async function signUp(email, password) {
 
 export async function resetPassword(email) {
   ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: SITE + "settings.html" }));
+}
+
+// Вхід через GitHub ("github") або Microsoft ("azure"): людину перекидає на їхню сторінку й повертає назад на цей сайт
+export async function signInWithProvider(provider) {
+  const options = { redirectTo: SITE };
+  if (provider === "azure") options.scopes = "email";
+  if (provider === "github") options.scopes = "user:email";
+  ok(await sb.auth.signInWithOAuth({ provider, options }));
 }
 
 export async function signOut() {

@@ -328,7 +328,10 @@ window.SV_I18N = {
   "Звернення закрите. Якщо питання лишилось — напиши нове.": "Обращение закрыто. Если вопрос остался — напиши новое.",
   "Закрити меню": "Закрыть меню",
   "Підтримка Second Visuals": "Поддержка Second Visuals",
-  "Ти": "Ты"
+  "Ти": "Ты",
+  "або": "или",
+  "Продовжити з Microsoft": "Продолжить через Microsoft",
+  "Продовжити з GitHub": "Продолжить через GitHub"
  },
  "en": {
   "Second Visuals — візуальний клієнт для Minecraft Java Edition": "Second Visuals — a visual client for Minecraft Java Edition",
@@ -657,7 +660,10 @@ window.SV_I18N = {
   "Звернення закрите. Якщо питання лишилось — напиши нове.": "This request is closed. If you still have a question, write a new one.",
   "Закрити меню": "Close the menu",
   "Підтримка Second Visuals": "Second Visuals support",
-  "Ти": "You"
+  "Ти": "You",
+  "або": "or",
+  "Продовжити з Microsoft": "Continue with Microsoft",
+  "Продовжити з GitHub": "Continue with GitHub"
  },
  "pl": {
   "Second Visuals — візуальний клієнт для Minecraft Java Edition": "Second Visuals — wizualny klient dla Minecraft Java Edition",
@@ -986,6 +992,9 @@ window.SV_I18N = {
   "Звернення закрите. Якщо питання лишилось — напиши нове.": "Zgłoszenie jest zamknięte. Jeśli pytanie zostało — napisz nowe.",
   "Закрити меню": "Zamknij menu",
   "Підтримка Second Visuals": "Wsparcie Second Visuals",
-  "Ти": "Ty"
+  "Ти": "Ty",
+  "або": "lub",
+  "Продовжити з Microsoft": "Kontynuuj przez Microsoft",
+  "Продовжити з GitHub": "Kontynuuj przez GitHub"
  }
 };
