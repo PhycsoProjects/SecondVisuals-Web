@@ -19,6 +19,10 @@ if (!cfg.url || !cfg.key) throw new Error("not-configured");
    Той самий email записаний у supabase/schema.sql (is_owner) — міняти в обох місцях. */
 export const OWNER_EMAIL = "secondvisuals2@gmail.com";
 
+// Людина прийшла за посиланням «новий пароль» з листа (Supabase кладе type=recovery в адресу).
+// Запам'ятовуємо ДО createClient, бо він прибирає цей хвіст з адреси.
+export const RECOVERY = /[#&?]type=recovery/.test(location.hash + location.search);
+
 export const sb = createClient(cfg.url, cfg.key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });

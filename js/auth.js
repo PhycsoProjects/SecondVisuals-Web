@@ -83,13 +83,6 @@
         Акаунт заблоковано адміністратором. Якщо це помилка — напиши нам у Telegram.
       </p>
       <a class="btn btn--primary btn--block auth-admin-link" href="admin.html" data-auth-admin hidden>Адмін-панель</a>
-      <p class="auth-dialog__text" data-auth-verify hidden>
-        Підтверди пошту: ми надіслали лист із посиланням. Не бачиш його — зазирни в «Спам».
-      </p>
-      <div class="auth-verify-actions" data-auth-verify-actions hidden>
-        <button class="btn btn--primary btn--sm" type="button" data-auth-verified>Я вже підтвердив</button>
-        <button class="auth-link" type="button" data-auth-resend>Надіслати лист ще раз</button>
-      </div>
       <div class="auth-signed-actions">
         <a class="btn btn--ghost btn--block" href="settings.html" data-auth-settings>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -283,10 +276,6 @@
       $("[data-auth-name]").textContent = name;
       $("[data-auth-email]").textContent = user.email || "";
       paintAvatar($("[data-auth-letter]"), name, account && account.avatar);
-      // Лист підтвердження потрібен лише для входу через email
-      const needsVerify = !user.emailVerified && user.providerData.some((p) => p.providerId === "password");
-      $("[data-auth-verify]").hidden = !needsVerify;
-      $("[data-auth-verify-actions]").hidden = !needsVerify;
 
       // Преміум, роль і блокування — коли профіль підвантажився з бази
       const prem = account && account.premium;

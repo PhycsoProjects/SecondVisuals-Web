@@ -5,7 +5,7 @@
    ========================================================= */
 
 import * as SV from "./sv-supabase.js";
-const { onAccount, saveSettings, saveAvatar, notifyAccountChanged, providerOf } = SV;
+const { onAccount, saveSettings, saveAvatar, notifyAccountChanged, providerOf, RECOVERY } = SV;
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -96,6 +96,19 @@ function renderProfile() {
 
   // Власника сайту видалити не можна (правила бази теж не дозволять)
   $("[data-delete-row]").hidden = !!account.owner;
+}
+
+/* ---------- Скидання пароля за посиланням з листа ---------- */
+if (RECOVERY) {
+  const field = $("#pw-current").closest(".form__field");
+  field.hidden = true;
+  $("#pw-current").required = false;
+  $("[data-pw-reset]").hidden = true;
+  const hint = document.createElement("p");
+  hint.className = "settings-sub";
+  hint.textContent = "Ти прийшов за посиланням з листа — введи новий пароль нижче.";
+  field.before(hint);
+  onAccount(() => { const sec = $("#security"); if (sec) sec.scrollIntoView({ block: "start" }); });
 }
 
 /* ---------- Фото ---------- */
@@ -225,13 +238,14 @@ function reauth(password) {
 $("[data-password-form]").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const cur = $("#pw-current").value, nw = $("#pw-new").value, rep = $("#pw-repeat").value;
-  if (!cur) { toast("Введи поточний пароль.", true); return; }
+  if (!RECOVERY && !cur) { toast("Введи поточний пароль.", true); return; }
   if (nw.length < 8) { toast("Новий пароль — щонайменше 8 символів.", true); return; }
   if (nw !== rep) { toast("Нові паролі не збігаються.", true); return; }
-  if (nw === cur) { toast("Новий пароль такий самий, як поточний.", true); return; }
+  if (!RECOVERY && nw === cur) { toast("Новий пароль такий самий, як поточний.", true); return; }
   await busy(ev.target.querySelector("[type=submit]"), async () => {
     try {
-      await reauth(cur);
+      // Після посилання з листа людина вже довела, що це її пошта — поточний пароль не питаємо
+      if (!RECOVERY) await reauth(cur);
       await SV.changePassword(nw);
       ev.target.reset();
       toast("Пароль змінено.");
