@@ -109,15 +109,19 @@ export function premiumState(user, profile) {
   return { active: !!until && until > new Date(), until };
 }
 
-export async function isAdmin(user) {
-  if (!user) return false;
-  if (isOwner(user)) return true;
+// Рядок із таблиці адмінів (там же назва ролі, напр. «Головний розробник»), або null
+export async function adminRow(user) {
+  if (!user) return null;
   try {
-    const r = await sb.from("admins").select("uid").eq("uid", user.uid).maybeSingle();
-    return !!r.data;
+    const r = await sb.from("admins").select("uid,title").eq("uid", user.uid).maybeSingle();
+    return r.data || null;
   } catch (e) {
-    return false;
+    return null;
   }
+}
+
+export async function isAdmin(user) {
+  return isOwner(user) || !!(await adminRow(user));
 }
 
 /* Профіль у базі створюється сам при реєстрації. Тут лише оновлюємо час входу
@@ -171,12 +175,14 @@ export async function loadAccount(user) {
   if (profile && profile.settings && window.SVTheme) {
     window.SVTheme.set({ mode: profile.settings.theme, accent: profile.settings.accent }, { silent: true });
   }
+  const row = owner ? null : await adminRow(user);
   return {
     user,
     profile,
     avatar,
     owner,
-    admin: owner || (await isAdmin(user)),
+    admin: owner || !!row,
+    title: owner ? "Власник" : row ? row.title || "Адмін" : null,
     premium: premiumState(user, profile),
     banned: !owner && !!(profile && profile.banned),
   };
@@ -380,7 +386,7 @@ export async function setBanned(uid, banned, byUid) {
 }
 
 export async function listAdmins() {
-  return ok(await sb.from("admins").select("*")).map((r) => ({ id: r.uid, email: r.email, addedAt: ts(r.added_at) }));
+  return ok(await sb.from("admins").select("*")).map((r) => ({ id: r.uid, email: r.email, title: r.title || "", addedAt: ts(r.added_at) }));
 }
 
 export async function addAdmin(uid, email, byUid) {

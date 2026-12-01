@@ -87,6 +87,7 @@ function log(action, target, details = "") {
 
 const isOwnerEmail = (email) => (email || "").toLowerCase() === OWNER_EMAIL;
 const adminUids = () => new Set(admins.map((a) => a.id));
+const adminTitle = (uid) => (admins.find((a) => a.id === uid) || {}).title || "Адмін";
 
 function premiumLabel(u) {
   if (isOwnerEmail(u.email)) return "Назавжди (власник)";
@@ -192,7 +193,7 @@ function renderUsers() {
     if (u.name) name.append(el("span", "admin-muted", u.name));
     const tags = el("div", "admin-tags");
     if (owner) tags.append(el("span", "admin-tag admin-tag--accent", "Власник"));
-    else if (adm.has(u.id)) tags.append(el("span", "admin-tag", "Адмін"));
+    else if (adm.has(u.id)) tags.append(el("span", "admin-tag", adminTitle(u.id)));
     if (u.banned) tags.append(el("span", "admin-tag admin-tag--danger", "Заблоковано"));
     if (tags.children.length) name.append(tags);
     who.append(name);
@@ -332,7 +333,7 @@ function renderAdmins() {
   ul.append(owner);
   admins.forEach((a) => {
     const li = el("li");
-    li.append(el("strong", null, a.email), el("span", "admin-muted", "з " + fmtDate(a.addedAt)));
+    li.append(el("strong", null, a.email), el("span", "admin-tag", a.title || "Адмін"), el("span", "admin-muted", "з " + fmtDate(a.addedAt)));
     if (me.owner) {
       const rm = el("button", "btn btn--ghost btn--sm admin-btn-danger", "Забрати права"); rm.type = "button";
       rm.addEventListener("click", async () => {

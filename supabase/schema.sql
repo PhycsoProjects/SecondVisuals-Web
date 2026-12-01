@@ -227,3 +227,6 @@ create policy audit_read on public.audit_log for select using (public.is_admin()
 create policy audit_add on public.audit_log for insert
   with check (public.is_admin() and by = auth.uid());
 -- update і delete політик немає — отже заборонені
+
+-- Назва ролі адміна (напр. «Головний розробник»), показується в інтерфейсі
+alter table public.admins add column if not exists title text;

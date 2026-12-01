@@ -331,7 +331,8 @@ window.SV_I18N = {
   "Ти": "Ты",
   "або": "или",
   "Продовжити з Microsoft": "Продолжить через Microsoft",
-  "Продовжити з GitHub": "Продолжить через GitHub"
+  "Продовжити з GitHub": "Продолжить через GitHub",
+  "Головний розробник": "Главный разработчик"
  },
  "en": {
   "Second Visuals — візуальний клієнт для Minecraft Java Edition": "Second Visuals — a visual client for Minecraft Java Edition",
@@ -663,7 +664,8 @@ window.SV_I18N = {
   "Ти": "You",
   "або": "or",
   "Продовжити з Microsoft": "Continue with Microsoft",
-  "Продовжити з GitHub": "Continue with GitHub"
+  "Продовжити з GitHub": "Continue with GitHub",
+  "Головний розробник": "Lead developer"
  },
  "pl": {
   "Second Visuals — візуальний клієнт для Minecraft Java Edition": "Second Visuals — wizualny klient dla Minecraft Java Edition",
@@ -995,6 +997,7 @@ window.SV_I18N = {
   "Ти": "Ty",
   "або": "lub",
   "Продовжити з Microsoft": "Kontynuuj przez Microsoft",
-  "Продовжити з GitHub": "Kontynuuj przez GitHub"
+  "Продовжити з GitHub": "Kontynuuj przez GitHub",
+  "Головний розробник": "Główny programista"
  }
 };

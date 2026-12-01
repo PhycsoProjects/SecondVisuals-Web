@@ -304,7 +304,7 @@
       }
       const roleEl = $("[data-auth-role]");
       roleEl.hidden = !(account && account.admin);
-      roleEl.textContent = account && account.owner ? "Власник" : "Адмін";
+      roleEl.textContent = account && account.admin ? (account.title || (account.owner ? "Власник" : "Адмін")) : "";
       $("[data-auth-admin]").hidden = !(account && account.admin);
       $("[data-auth-banned]").hidden = !(account && account.banned);
       form.reset();
