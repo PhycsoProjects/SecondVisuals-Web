@@ -2,12 +2,12 @@
    link.js — сторінка link.html: вхід у лаунчер через сайт.
 
    Лаунчер відкриває link.html?port=…&state=… і чекає на 127.0.0.1:port.
-   Коли людина натискає «Увійти в лаунчер», сторінка переходить на
-   http://127.0.0.1:port/done з ключем сесії — тобто ключ іде ЛИШЕ
-   на цей самий комп'ютер, у лаунчер. Пароль лаунчер не отримує.
+   Коли людина натискає «Увійти в лаунчер», сайт створює окремий ключ для
+   лаунчера (не сесію сайту!) і переходить на http://127.0.0.1:port/done —
+   тобто ключ іде ЛИШЕ на цей самий комп'ютер, у лаунчер. Пароль лаунчер не отримує.
    ========================================================= */
 
-import { auth, onAccount } from "./sv-firebase.js";
+import { onAccount, currentUser, createLauncherToken } from "./sv-supabase.js";
 
 const params = new URLSearchParams(location.search);
 const port = Number(params.get("port"));
@@ -37,11 +37,19 @@ if (!valid) {
     show("confirm");
   });
 
-  $("[data-confirm]").addEventListener("click", () => {
-    const user = auth.currentUser;
-    if (!user) { show("signin"); return; }
-    done = true;
-    show("done");
-    location.href = `http://127.0.0.1:${port}/done?state=${state}&token=${encodeURIComponent(user.refreshToken)}`;
+  $("[data-confirm]").addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget;
+    if (!(await currentUser())) { show("signin"); return; }
+    btn.disabled = true;
+    try {
+      const token = await createLauncherToken();
+      done = true;
+      show("done");
+      location.href = `http://127.0.0.1:${port}/done?state=${state}&token=${encodeURIComponent(token)}`;
+    } catch (e) {
+      console.error("[link]", e);
+      btn.disabled = false;
+      show("signin");
+    }
   });
 }

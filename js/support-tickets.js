@@ -1,10 +1,11 @@
 /* =========================================================
    support-tickets.js — форма підтримки і «Мої звернення»
-   - звернення зберігається в базі (колекція tickets), його бачать адміни
+   - звернення зберігається в базі (таблиця tickets), його бачать адміни
    - в акаунті: список своїх звернень, відповіді підтримки, можна дописати
    ========================================================= */
 
-import { db, F, onAccount } from "./sv-firebase.js";
+import * as SV from "./sv-supabase.js";
+const { onAccount } = SV;
 
 const form = document.getElementById("support-form");
 const status = document.getElementById("support-status");
@@ -68,15 +69,11 @@ if (form) {
     const btn = form.querySelector("[type=submit]");
     btn.disabled = true;
     try {
-      await F.addDoc(F.collection(db, "tickets"), {
+      await SV.createTicket({
         uid: account ? account.user.uid : null,
         email: mail.toLowerCase(),
         name: name.value.trim(),
         message: message.value.trim(),
-        status: "new",
-        lastFrom: "user",
-        createdAt: F.serverTimestamp(),
-        updatedAt: F.serverTimestamp(),
       });
       notice(account
         ? "Звернення надіслано. Відповідь з’явиться нижче, у «Мої звернення»."
@@ -95,9 +92,8 @@ if (form) {
 /* ---------- Мої звернення ---------- */
 async function loadMessages(ticketId, box) {
   box.innerHTML = "";
-  const snap = await F.getDocs(F.query(F.collection(db, "tickets", ticketId, "messages"), F.orderBy("at")));
-  snap.forEach((d) => {
-    const m = d.data();
+  const msgs = await SV.listMessages(ticketId);
+  msgs.forEach((m) => {
     const item = el("div", "ticket-msg ticket-msg--" + m.from);
     item.append(el("span", "ticket-msg__who", m.from === "admin" ? "Підтримка Second Visuals" : "Ти"), el("span", "ticket-msg__time", fmt(m.at)), el("p", "ticket-msg__text", m.text));
     box.append(item);
@@ -129,10 +125,8 @@ function renderTicket(id, t) {
       if (!text) return;
       send.disabled = true;
       try {
-        await F.addDoc(F.collection(db, "tickets", id, "messages"), {
-          from: "user", uid: account.user.uid, name: account.user.displayName || "", text, at: F.serverTimestamp(),
-        });
-        await F.updateDoc(F.doc(db, "tickets", id), { status: "new", lastFrom: "user", updatedAt: F.serverTimestamp() });
+        await SV.addMessage(id, { from: "user", uid: account.user.uid, name: account.user.displayName || "", text });
+        await SV.updateTicket(id, { status: "new", lastFrom: "user" });
         ta.value = "";
         await loadMessages(id, thread);
       } catch (err) {
@@ -161,9 +155,7 @@ async function loadMyTickets() {
   if (!myPanel) return;
   if (!account) { myPanel.hidden = true; return; }
   try {
-    const snap = await F.getDocs(F.query(F.collection(db, "tickets"), F.where("uid", "==", account.user.uid)));
-    const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => (b.updatedAt?.toMillis?.() || 0) - (a.updatedAt?.toMillis?.() || 0));
+    const rows = await SV.listMyTickets(account.user.uid);
     list.innerHTML = "";
     rows.forEach((t) => list.append(renderTicket(t.id, t)));
     myPanel.hidden = rows.length === 0;

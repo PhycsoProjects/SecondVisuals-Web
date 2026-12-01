@@ -4,11 +4,12 @@
    (пароль, email), Акаунт (вийти, видалити).
    ========================================================= */
 
-import { auth, A, db, F, onAccount, saveSettings, saveAvatar, notifyAccountChanged, providerOf } from "./sv-firebase.js";
+import * as SV from "./sv-supabase.js";
+const { onAccount, saveSettings, saveAvatar, notifyAccountChanged, providerOf } = SV;
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const PROVIDERS = { password: "Email і пароль", "google.com": "Google", "microsoft.com": "Microsoft" };
+const PROVIDERS = { password: "Email і пароль", "google.com": "Google" };
 let account = null;
 
 /* ---------- Повідомлення внизу ---------- */
@@ -30,8 +31,7 @@ function errorText(err) {
     case "auth/too-many-requests": return "Забагато спроб. Зачекай кілька хвилин.";
     case "auth/email-already-in-use": return "Цей email уже зайнятий іншим акаунтом.";
     case "auth/invalid-email": return "Схоже, в email помилка.";
-    case "auth/requires-recent-login": return "Для цього треба увійти заново. Вийди й увійди, потім спробуй ще раз.";
-    case "auth/popup-closed-by-user": return "Вікно входу закрито.";
+    case "auth/same-password": return "Новий пароль такий самий, як поточний.";
     case "auth/network-request-failed": return "Немає з'єднання з інтернетом.";
     case "permission-denied": return "Немає прав на цю дію.";
     default: return "Не вдалося. Спробуй ще раз.";
@@ -160,8 +160,8 @@ $("[data-nick-form]").addEventListener("submit", async (ev) => {
   if (nick.length < 2 || nick.length > 24) { toast("Нік — від 2 до 24 символів.", true); input.focus(); return; }
   await busy(ev.submitter || ev.target.querySelector("[type=submit]"), async () => {
     try {
-      await A.updateProfile(account.user, { displayName: nick });
-      await F.updateDoc(F.doc(db, "users", account.user.uid), { name: nick });
+      await SV.saveNick(account.user, nick);
+      account.user.displayName = nick;
       renderProfile();
       notifyAccountChanged();
       toast("Нік збережено.");
@@ -217,9 +217,9 @@ renderTheme();
 /* =========================================================
    БЕЗПЕКА
    ========================================================= */
+// Перед чутливою дією перевіряємо поточний пароль
 function reauth(password) {
-  const cred = A.EmailAuthProvider.credential(account.user.email, password);
-  return A.reauthenticateWithCredential(account.user, cred);
+  return SV.checkPassword(account.user.email, password);
 }
 
 $("[data-password-form]").addEventListener("submit", async (ev) => {
@@ -232,7 +232,7 @@ $("[data-password-form]").addEventListener("submit", async (ev) => {
   await busy(ev.target.querySelector("[type=submit]"), async () => {
     try {
       await reauth(cur);
-      await A.updatePassword(account.user, nw);
+      await SV.changePassword(nw);
       ev.target.reset();
       toast("Пароль змінено.");
     } catch (e) { toast(errorText(e), true); }
@@ -241,7 +241,7 @@ $("[data-password-form]").addEventListener("submit", async (ev) => {
 
 $("[data-pw-reset]").addEventListener("click", async () => {
   try {
-    await A.sendPasswordResetEmail(auth, account.user.email);
+    await SV.resetPassword(account.user.email);
     toast("Надіслали лист на " + account.user.email + " — там посилання для нового пароля.");
   } catch (e) { toast(errorText(e), true); }
 });
@@ -255,9 +255,9 @@ $("[data-email-form]").addEventListener("submit", async (ev) => {
   await busy(ev.target.querySelector("[type=submit]"), async () => {
     try {
       await reauth(pw);
-      await A.verifyBeforeUpdateEmail(account.user, email);
+      await SV.changeEmail(email);
       ev.target.reset();
-      toast("Лист надіслано на " + email + ". Відкрий посилання — і email зміниться.");
+      toast("Лист надіслано на " + email + " (і на поточну пошту). Відкрий посилання — і email зміниться.");
     } catch (e) { toast(errorText(e), true); }
   });
 });
@@ -266,7 +266,7 @@ $("[data-email-form]").addEventListener("submit", async (ev) => {
    АКАУНТ
    ========================================================= */
 $("[data-logout]").addEventListener("click", async () => {
-  await A.signOut(auth);
+  await SV.signOut();
   location.href = "index.html";
 });
 
@@ -289,12 +289,9 @@ $("[data-delete-form]").addEventListener("submit", async (ev) => {
   const user = account.user;
   await busy(ev.submitter, async () => {
     try {
-      // Firebase вимагає свіжого входу перед видаленням
+      // Перед видаленням просимо підтвердити паролем
       if (providerOf(user) === "password") await reauth($("#delete-pw").value);
-      else await A.reauthenticateWithPopup(user, providerOf(user) === "google.com" ? new A.GoogleAuthProvider() : new A.OAuthProvider("microsoft.com"));
-      await F.deleteDoc(F.doc(db, "avatars", user.uid)).catch(() => {});
-      await F.deleteDoc(F.doc(db, "users", user.uid));
-      await A.deleteUser(user);
+      await SV.deleteMyAccount();
       try { localStorage.removeItem("sv_theme"); } catch (e) { /* */ }
       location.href = "index.html";
     } catch (e) {

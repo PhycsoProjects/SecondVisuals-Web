@@ -3,23 +3,24 @@
    Розділи: Огляд, Користувачі (преміум, блокування), Адміни,
    Підтримка (звернення і відповіді), Журнал дій.
 
-   Що можна робити, перевіряє не цей файл, а правила Firestore
-   (firestore.rules). Тут — лише інтерфейс.
+   Що можна робити, перевіряє не цей файл, а правила RLS у базі
+   (supabase/schema.sql). Тут — лише інтерфейс.
    ========================================================= */
 
-import { db, F, onAccount, OWNER_EMAIL, premiumState } from "./sv-firebase.js";
+import * as SV from "./sv-supabase.js";
+const { onAccount, OWNER_EMAIL, premiumState } = SV;
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const fmtDate = (ts) => (ts && ts.toDate ? ts.toDate().toLocaleDateString("uk-UA") : "—");
 const fmtTime = (ts) => (ts && ts.toDate ? ts.toDate().toLocaleString("uk-UA", { dateStyle: "short", timeStyle: "short" }) : "щойно");
-const PROVIDERS = { password: "Email", "google.com": "Google", "microsoft.com": "Microsoft" };
+const PROVIDERS = { password: "Email", "google.com": "Google" };
 const TICKET_STATUS = { new: "Нове", open: "Відповіли", closed: "Закрите" };
 
-let me = null;            // мій акаунт (див. loadAccount у sv-firebase.js)
+let me = null;            // мій акаунт (див. loadAccount у sv-supabase.js)
 let users = [];           // усі профілі
-let admins = [];          // документи з колекції admins
+let admins = [];          // рядки таблиці admins
 let tickets = [];
 let ticketFilter = "new";
 let openTicketId = null;
@@ -80,9 +81,8 @@ function confirmAction(title, text, yes = "Так") {
 
 // Запис у журнал дій (не змінюється і не видаляється — див. правила)
 function log(action, target, details = "") {
-  return F.addDoc(F.collection(db, "auditLog"), {
-    by: me.user.uid, byEmail: me.user.email, action, target, details, at: F.serverTimestamp(),
-  }).catch((e) => console.warn("[admin] log", e));
+  return SV.addLog(me.user.uid, me.user.email, action, target, details)
+    .catch((e) => console.warn("[admin] log", e));
 }
 
 const isOwnerEmail = (email) => (email || "").toLowerCase() === OWNER_EMAIL;
@@ -152,8 +152,7 @@ function renderOverview() {
    КОРИСТУВАЧІ
    ========================================================= */
 async function loadUsers() {
-  const snap = await F.getDocs(F.query(F.collection(db, "users"), F.orderBy("createdAt", "desc"), F.limit(2000)));
-  users = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  users = await SV.listUsers();
   renderUsers();
 }
 
@@ -251,16 +250,16 @@ dlg.addEventListener("close", async () => {
   const u = premiumTarget;
   const kind = pform.elements.kind.value;
   let value, details;
-  if (kind === "none") { value = F.deleteField(); details = "забрано"; }
-  else if (kind === "forever") { value = { forever: true, by: me.user.uid, at: F.serverTimestamp() }; details = "назавжди"; }
+  if (kind === "none") { value = null; details = "забрано"; }
+  else if (kind === "forever") { value = { forever: true }; details = "назавжди"; }
   else {
     const d = new Date(pform.elements.until.value + "T23:59:59");
     if (isNaN(d) || d < new Date()) { toast("Обери дату в майбутньому.", true); return; }
-    value = { until: F.Timestamp.fromDate(d), by: me.user.uid, at: F.serverTimestamp() };
+    value = { until: d };
     details = "до " + d.toLocaleDateString("uk-UA");
   }
   try {
-    await F.updateDoc(F.doc(db, "users", u.id), { premium: value });
+    await SV.setPremium(u.id, value);
     await log(kind === "none" ? "premium_revoke" : "premium_grant", u.email, details);
     toast("Преміум для " + u.email + ": " + details);
     await loadUsers(); renderOverview();
@@ -277,7 +276,7 @@ async function toggleBan(u) {
   );
   if (!ok) return;
   try {
-    await F.updateDoc(F.doc(db, "users", u.id), { banned: ban ? { by: me.user.uid, at: F.serverTimestamp() } : F.deleteField() });
+    await SV.setBanned(u.id, ban, me.user.uid);
     await log(ban ? "ban" : "unban", u.email);
     toast(ban ? "Заблоковано: " + u.email : "Розблоковано: " + u.email);
     await loadUsers(); renderOverview();
@@ -297,8 +296,7 @@ function exportCsv() {
    АДМІНИ
    ========================================================= */
 async function loadAdmins() {
-  const snap = await F.getDocs(F.collection(db, "admins"));
-  admins = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  admins = await SV.listAdmins();
   renderAdmins();
   renderUsers();
 }
@@ -313,11 +311,11 @@ function bindAdmins() {
     const email = input.value.trim().toLowerCase();
     if (isOwnerEmail(email)) { toast("Це власник — він і так має всі права.", true); return; }
     try {
-      const snap = await F.getDocs(F.query(F.collection(db, "users"), F.where("email", "==", email), F.limit(1)));
-      if (snap.empty) { toast("Такого користувача немає. Попроси його спершу увійти на сайт.", true); return; }
-      const uid = snap.docs[0].id;
+      const found = await SV.findUserByEmail(email);
+      if (!found) { toast("Такого користувача немає. Попроси його спершу зареєструватися на сайті.", true); return; }
+      const uid = found.id;
       if (adminUids().has(uid)) { toast("Він уже адмін.", true); return; }
-      await F.setDoc(F.doc(db, "admins", uid), { email, addedBy: me.user.uid, addedAt: F.serverTimestamp() });
+      await SV.addAdmin(uid, email, me.user.uid);
       await log("admin_add", email);
       input.value = "";
       toast("Додано адміна: " + email);
@@ -340,7 +338,7 @@ function renderAdmins() {
       rm.addEventListener("click", async () => {
         if (!(await confirmAction("Забрати права адміна?", a.email + " більше не матиме доступу до адмін-панелі.", "Забрати"))) return;
         try {
-          await F.deleteDoc(F.doc(db, "admins", a.id));
+          await SV.removeAdmin(a.id);
           await log("admin_remove", a.email);
           toast("Права забрано: " + a.email);
           await loadAdmins();
@@ -356,8 +354,7 @@ function renderAdmins() {
    ПІДТРИМКА
    ========================================================= */
 async function loadTickets() {
-  const snap = await F.getDocs(F.query(F.collection(db, "tickets"), F.orderBy("updatedAt", "desc"), F.limit(300)));
-  tickets = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  tickets = await SV.listAllTickets();
   renderTickets();
 }
 
@@ -409,9 +406,8 @@ async function openTicket(id) {
   box.append(thread);
 
   try {
-    const snap = await F.getDocs(F.query(F.collection(db, "tickets", id, "messages"), F.orderBy("at")));
-    snap.forEach((d) => {
-      const m = d.data();
+    const msgs = await SV.listMessages(id);
+    msgs.forEach((m) => {
       const item = el("div", "ticket-msg ticket-msg--" + m.from);
       item.append(el("span", "ticket-msg__who", m.from === "admin" ? "Підтримка" : t.name), el("span", "ticket-msg__time", fmtTime(m.at)), el("p", "ticket-msg__text", m.text));
       thread.append(item);
@@ -429,8 +425,8 @@ async function openTicket(id) {
       if (!text) return;
       send.disabled = true;
       try {
-        await F.addDoc(F.collection(db, "tickets", id, "messages"), { from: "admin", uid: me.user.uid, name: "Підтримка", text, at: F.serverTimestamp() });
-        await F.updateDoc(F.doc(db, "tickets", id), { status: "open", lastFrom: "admin", updatedAt: F.serverTimestamp() });
+        await SV.addMessage(id, { from: "admin", uid: me.user.uid, name: "Підтримка", text });
+        await SV.updateTicket(id, { status: "open", lastFrom: "admin" });
         await log("ticket_reply", t.email, text.slice(0, 80));
         toast("Відповідь надіслано");
         await loadTickets(); renderOverview(); openTicket(id);
@@ -444,7 +440,7 @@ async function openTicket(id) {
   const sb = el("button", "btn btn--ghost btn--sm", t.status === "closed" ? "Відкрити знову" : "Закрити звернення"); sb.type = "button";
   sb.addEventListener("click", async () => {
     try {
-      await F.updateDoc(F.doc(db, "tickets", id), { status: next, updatedAt: F.serverTimestamp() });
+      await SV.updateTicket(id, { status: next });
       await log("ticket_status", t.email, TICKET_STATUS[next]);
       await loadTickets(); renderOverview(); openTicket(id);
     } catch (e) { fail(e); }
@@ -464,11 +460,10 @@ const ACTIONS = {
 async function loadLog() {
   const ul = $("[data-log]");
   try {
-    const snap = await F.getDocs(F.query(F.collection(db, "auditLog"), F.orderBy("at", "desc"), F.limit(200)));
+    const entries = await SV.listLog();
     ul.innerHTML = "";
-    if (snap.empty) ul.append(el("li", "admin-muted", "Поки що жодних дій."));
-    snap.forEach((d) => {
-      const x = d.data();
+    if (!entries.length) ul.append(el("li", "admin-muted", "Поки що жодних дій."));
+    entries.forEach((x) => {
       const li = el("li");
       li.append(el("span", "admin-muted", fmtTime(x.at)),
         el("span", null, x.byEmail + " " + (ACTIONS[x.action] || x.action) + ": " + x.target + (x.details ? " (" + x.details + ")" : "")));

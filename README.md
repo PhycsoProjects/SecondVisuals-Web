@@ -18,11 +18,11 @@ css/
   layout.css      — меню, низ сторінки, сітки, секції
   components.css  — кнопки, картки, форми, FAQ, тарифи
 js/
-  config.js       — налаштування (ключі проєкту Firebase для акаунтів)
-  sv-firebase.js  — спільне підключення Firebase: профіль, ролі, преміум
+  config.js       — налаштування (адреса й публічний ключ проєкту Supabase)
+  sv-supabase.js  — спільне підключення Supabase: вхід, профіль, ролі, преміум, підтримка
   admin.js        — адмін-панель
   support-tickets.js — форма підтримки і «Мої звернення»
-  auth.js         — вікно входу: email + пароль, Google (на всіх сторінках)
+  auth.js         — вікно входу: email + пароль (на всіх сторінках)
   main.js         — меню на телефоні, рік у футері (на всіх сторінках)
   support.js      — FAQ і форма підтримки
   pricing.js      — місце під майбутню оплату
@@ -73,24 +73,30 @@ Settings → Pages → Source: *Deploy from a branch* → гілка `main`, т�
 (2 місця в кожному з файлів `index.html`, `features.html`, `pricing.html`, `support.html`).
 Щоб замінити логотип, найпростіше перезаписати сам файл `logo-4.svg` новим.
 
-## Акаунти (Firebase Authentication)
+## Акаунти (Supabase Auth)
 
-Акаунти зберігає Firebase, проєкт `second-visuals` (https://console.firebase.google.com).
-Увімкнені способи входу: email + пароль, Google. Кнопку Microsoft прибрано з сайту (07.11.2026).
+Бекенд — Supabase, проєкт `second-visuals` (https://supabase.com/dashboard/project/mtaupbtogkdptycitwgb).
+Раніше це був Firebase, але Google призупинив проєкт, і сайт переїхав (01.12.2026).
+Вхід: email + пароль, пошту треба підтвердити за листом. Вхід через Google вимкнено — він потребує
+OAuth-клієнта в Google Cloud.
 
-- Ключі проєкту — у `js/config.js`. Вони не секретні, так задумано у Firebase.
-- Вхід працює лише з доменів зі списку Authentication → Settings → Authorized domains
-  (там уже є `localhost` і `phycsoprojects.github.io`). Новий домен сайту — додати туди.
+- Адреса проєкту й публічний ключ (`sb_publishable_…`) — у `js/config.js`. Вони не секретні, так задумано.
+  Секретний ключ (`sb_secret_…`) у код не вставляти ніколи.
+- Authentication → URL Configuration: Site URL і Redirect URLs мають містити адресу сайту
+  (https://phycsoprojects.github.io/SecondVisuals-Web/). Новий домен — додати туди.
+- Листи (підтвердження, новий пароль) шле вбудований Supabase; у нього ліміт кілька листів на годину.
+  Для справжніх користувачів налаштуй власний SMTP: Authentication → Emails → SMTP Settings.
 - Акаунти користувачів видно в Authentication → Users.
 
 ## Адмін-панель (`admin.html`)
 
 Власник — `secondvisuals2@gmail.com`: довічний преміум, його не можна заблокувати,
-лише він додає й видаляє адмінів. Email записаний у двох місцях: `js/sv-firebase.js`
-(OWNER_EMAIL) і `firestore.rules` — міняти в обох.
+лише він додає й видаляє адмінів. Email записаний у двох місцях: `js/sv-supabase.js`
+(OWNER_EMAIL) і `supabase/schema.sql` (функція is_owner та guard_profile) — міняти в обох.
 
 Розділи: Огляд, Користувачі (преміум, блокування, експорт CSV), Адміни, Підтримка
 (звернення й відповіді), Журнал дій (записи не змінюються й не видаляються).
 
-Дані — у Firestore (регіон europe-central2). **Захист — у `firestore.rules`**, а не в коді сайту:
-змінив правила у файлі — опублікуй їх у консолі Firebase → Firestore Database → Rules.
+Дані — у Postgres (Supabase). **Захист — у правилах RLS у `supabase/schema.sql`**, а не в коді сайту.
+Схема застосовується в SQL Editor: спочатку `schema.sql`, потім `schema-part2.sql`
+(видалення акаунта і вхід у лаунчер). Змінив правила у файлі — виконай зміну і в SQL Editor.

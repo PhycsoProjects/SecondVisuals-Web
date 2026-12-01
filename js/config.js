@@ -4,19 +4,14 @@
    ========================================================= */
 
 window.SV_CONFIG = {
-  /* ---------- Firebase (акаунти: email + пароль, Google, Microsoft) ----------
-     Ці значення — НЕ секрет: Firebase так і задуманий, що вони лежать
-     у коді сайту. Захист — у налаштуваннях проєкту Firebase
-     (дозволені домени, правила). Секретів (Client Secret від
-     Microsoft тощо) сюди НІКОЛИ не вставляй — вони живуть тільки
-     в консолі Firebase.
+  /* ---------- Supabase (акаунти, профілі, підтримка) ----------
+     Ці значення — НЕ секрет: «publishable» ключ так і задуманий, що лежить
+     у коді сайту. Захист — у правилах RLS в базі (supabase/schema.sql).
+     Секретний ключ (sb_secret_…) сюди НІКОЛИ не вставляй.
 
-     Де взяти: https://console.firebase.google.com → проєкт →
-     ⚙ Project settings → General → Your apps → Web app → firebaseConfig. */
-  firebase: {
-    apiKey: "AIzaSyAMBqCra2LM832zDh9Mo1JtGtB3cRIls_g",
-    authDomain: "second-visuals.firebaseapp.com",
-    projectId: "second-visuals",
-    appId: "1:88315649479:web:43a5e23d9bf6241a728de2",
+     Де взяти: https://supabase.com/dashboard → проєкт → Project Settings → API Keys. */
+  supabase: {
+    url: "https://mtaupbtogkdptycitwgb.supabase.co",
+    key: "sb_publishable_hCHckk5W4TukiOuV0puKdw_UhKI0fna",
   },
 };

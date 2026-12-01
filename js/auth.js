@@ -1,14 +1,13 @@
 /* =========================================================
    auth.js — вікно входу і реєстрації (на ВСІХ сторінках)
 
-   Акаунти зберігає Firebase Authentication (сервер Google):
+   Акаунти зберігає Supabase Auth:
    - email + пароль: «Увійти» або «Створити акаунт»
-   - «Продовжити з Google»
-   Firebase сам перевіряє паролі, тримає сесію (після
+   Supabase сам перевіряє паролі, тримає сесію (після
    перезавантаження сторінки ти лишаєшся в акаунті) і надсилає
    листи для підтвердження пошти та скидання пароля.
 
-   Налаштування (ключі проєкту Firebase) — у js/config.js.
+   Налаштування (ключі проєкту Supabase) — у js/config.js.
    ========================================================= */
 
 (function () {
@@ -18,8 +17,8 @@
   if (!openButtons.length) return;
 
   const SCRIPT_URL = document.currentScript && document.currentScript.src;
-  const firebaseConfig = (window.SV_CONFIG || {}).firebase || {};
-  const configured = !!(firebaseConfig.apiKey && firebaseConfig.authDomain);
+  const sbConfig = (window.SV_CONFIG || {}).supabase || {};
+  const configured = !!(sbConfig.url && sbConfig.key);
 
   // Старий вхід зберігав ім'я в пам'яті браузера — більше не потрібен
   try { localStorage.removeItem("sv_user"); } catch (e) { /* немає доступу — не страшно */ }
@@ -65,15 +64,6 @@
           <button class="btn btn--ghost btn--block" type="button" data-auth-signup>Створити акаунт</button>
         </div>
       </form>
-
-      <div class="auth-divider" role="separator"><span>або</span></div>
-
-      <div class="auth-providers">
-        <button class="provider-btn" type="button" data-auth-provider="google">
-          <img src="assets/icons/google.svg" alt="" width="22" height="22">
-          Продовжити з Google
-        </button>
-      </div>
     </div>
 
     <!-- Стан 2: увійшов -->
@@ -119,7 +109,7 @@
   const emailInput = $("#auth-email");
   const passInput = $("#auth-password");
   const msgEl = $("[data-auth-msg]");
-  const busyButtons = dialog.querySelectorAll("[data-auth-signin], [data-auth-signup], [data-auth-provider], [data-auth-reset]");
+  const busyButtons = dialog.querySelectorAll("[data-auth-signin], [data-auth-signup], [data-auth-reset]");
 
   function showMessage(text, kind) {
     msgEl.textContent = text || "";
@@ -156,51 +146,30 @@
   });
 
   /* =========================================================
-     FIREBASE — вантажимо одразу, щоб на кнопці в меню
+     SUPABASE — вантажимо одразу, щоб на кнопці в меню
      одразу було видно, що ти в акаунті.
      ========================================================= */
-  let fb = null;          // модуль firebase-auth
-  let auth = null;        // екземпляр Auth
   let currentUser = null;
-  let account = null;     // { profile, admin, owner, premium, banned } — див. sv-firebase.js
-  let svMod = null;       // сам модуль sv-firebase.js
+  let account = null;     // { profile, admin, owner, premium, banned } — див. sv-supabase.js
+  let svMod = null;       // сам модуль sv-supabase.js
 
   function reloadAccount(user) {
     return svMod.loadAccount(user).then((acc) => {
-      if (currentUser === user) { account = acc; render(); }
+      if (currentUser && currentUser.uid === user.uid) { account = acc; render(); }
     });
   }
 
-  // Чи людина вже підтвердила пошту (питаємо сервер). manual — натиснула кнопку
-  let checking = false;
-  async function checkVerified(manual) {
-    const user = currentUser;
-    if (!svMod || !user || user.emailVerified || checking) return;
-    checking = true;
-    try {
-      const changed = await svMod.refreshVerification(user);
-      if (changed) { await reloadAccount(user); showMessage("Пошту підтверджено."); }
-      else if (manual) showMessage("Пошта ще не підтверджена. Відкрий посилання з листа і натисни ще раз.", "error");
-    } finally {
-      checking = false;
-    }
-  }
-
-  // Спільний модуль лежить поруч із цим файлом (js/sv-firebase.js)
-  const moduleUrl = new URL("sv-firebase.js", SCRIPT_URL || location.href).href;
+  // Спільний модуль лежить поруч із цим файлом (js/sv-supabase.js)
+  const moduleUrl = new URL("sv-supabase.js", SCRIPT_URL || location.href).href;
   const ready = configured
     ? import(moduleUrl).then((sv) => {
         svMod = sv;
-        fb = sv.A;
-        auth = sv.auth;
-        sv.A.onAuthStateChanged(auth, (user) => {
+        sv.onUser((user) => {
           currentUser = user;
           account = null;
           render();
           if (user) reloadAccount(user);
         });
-        // Підтвердив пошту в іншій вкладці і повернувся — перевіряємо сам
-        window.addEventListener("focus", () => { checkVerified(false); });
       })
     : Promise.reject(new Error("not-configured"));
   ready.catch(() => {}); // помилку покажемо, коли людина натисне кнопку
@@ -209,7 +178,7 @@
     return ready.then(action, (err) => {
       showMessage(
         err && err.message === "not-configured"
-          ? "Вхід не налаштований: додай ключі Firebase у js/config.js."
+          ? "Вхід не налаштований: додай ключі Supabase у js/config.js."
           : "Не вдалося з'єднатися із сервером входу. Перевір інтернет і спробуй ще раз.",
         "error"
       );
@@ -229,11 +198,9 @@
       case "auth/weak-password": return "Пароль закороткий — потрібно щонайменше 8 символів.";
       case "auth/too-many-requests": return "Забагато спроб. Зачекай кілька хвилин і спробуй знову.";
       case "auth/network-request-failed": return "Немає з'єднання з інтернетом.";
-      case "auth/popup-blocked": return "Браузер заблокував вікно входу. Дозволь спливні вікна для цього сайту.";
-      case "auth/account-exists-with-different-credential":
-        return "Цей email уже прив'язаний до іншого способу входу. Увійди тим способом, яким користувався раніше.";
+      case "auth/email-not-confirmed": return "Пошту ще не підтверджено. Відкрий посилання з листа (зазирни в «Спам») або натисни «Створити акаунт» ще раз — ми надішлемо лист знову.";
       case "auth/user-disabled": return "Цей акаунт заблоковано.";
-      case "auth/operation-not-allowed": return "Цей спосіб входу зараз вимкнено. Увійди через email або Google.";
+      case "permission-denied": return "Немає прав на цю дію.";
       default: return "Щось пішло не так. Спробуй ще раз.";
     }
   }
@@ -256,8 +223,6 @@
     showMessage("");
     return withAuth(promiseFactory)
       .catch((err) => {
-        // Людина сама закрила вікно Google/Microsoft — це не помилка
-        if (err && (err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request")) return;
         console.error("[auth]", err);
         showMessage(errorText(err), "error");
       })
@@ -269,7 +234,7 @@
     e.preventDefault();
     const data = readForm(true);
     if (!data) return;
-    run(() => fb.signInWithEmailAndPassword(auth, data.email, data.password));
+    run(() => svMod.signIn(data.email, data.password));
   });
 
   /* ---------- Створити акаунт ---------- */
@@ -277,9 +242,9 @@
     const data = readForm(true);
     if (!data) return;
     run(() =>
-      fb.createUserWithEmailAndPassword(auth, data.email, data.password).then((cred) =>
-        fb.sendEmailVerification(cred.user).catch(() => {}) // лист не дійшов — не заважає увійти
-      )
+      svMod.signUp(data.email, data.password).then(() => {
+        showMessage("Ми надіслали лист на " + data.email + ". Відкрий посилання з нього, щоб підтвердити пошту, — і увійди. Не бачиш листа — зазирни в «Спам».");
+      })
     );
   });
 
@@ -288,29 +253,16 @@
     const data = readForm(false);
     if (!data) return;
     run(() =>
-      fb.sendPasswordResetEmail(auth, data.email).then(() => {
+      svMod.resetPassword(data.email).then(() => {
         // Однаковий текст, є акаунт чи ні — щоб не можна було перевіряти чужі email
         showMessage("Якщо акаунт з цим email існує, ми надіслали на нього посилання для нового пароля.");
       })
     );
   });
 
-  /* ---------- Google ---------- */
-  dialog.querySelectorAll("[data-auth-provider]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      run(() => fb.signInWithPopup(auth, new fb.GoogleAuthProvider()));
-    });
-  });
-
-  /* ---------- Підтвердження пошти ---------- */
-  $("[data-auth-verified]").addEventListener("click", () => { checkVerified(true); });
-  $("[data-auth-resend]").addEventListener("click", () => {
-    run(() => fb.sendEmailVerification(auth.currentUser).then(() => showMessage("Лист надіслано ще раз.")));
-  });
-
   /* ---------- Вийти ---------- */
   $("[data-auth-logout]").addEventListener("click", () => {
-    run(() => fb.signOut(auth));
+    run(() => svMod.signOut());
   });
 
   /* ---------- Показати потрібний стан ---------- */
@@ -327,7 +279,7 @@
     else $(".auth-form__actions").after(msgEl);
 
     if (user) {
-      const name = displayName(user);
+      const name = displayName(account ? account.user : user);
       $("[data-auth-name]").textContent = name;
       $("[data-auth-email]").textContent = user.email || "";
       paintAvatar($("[data-auth-letter]"), name, account && account.avatar);
@@ -358,8 +310,8 @@
     openButtons.forEach((btn) => {
       btn.classList.toggle("is-signed-in", !!user);
       const letter = btn.querySelector(".account-btn__letter");
-      if (letter) paintAvatar(letter, user ? displayName(user) : "", user && account && account.avatar);
-      btn.setAttribute("aria-label", user ? "Акаунт: " + displayName(user) : "Вхід в акаунт");
+      if (letter) paintAvatar(letter, user ? displayName(account ? account.user : user) : "", user && account && account.avatar);
+      btn.setAttribute("aria-label", user ? "Акаунт: " + displayName(account ? account.user : user) : "Вхід в акаунт");
     });
   }
 
