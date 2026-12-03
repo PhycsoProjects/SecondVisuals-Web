@@ -10,11 +10,13 @@
 import * as SV from "./sv-supabase.js";
 const { onAccount, OWNER_EMAIL, premiumState } = SV;
 
+const tr = (s, ...a) => (window.SVI18n ? window.SVI18n.t(s, ...a) : s.replace(/{(d)}/g, (m, i) => a[+i]));
+const LOC = () => (window.SVI18n ? window.SVI18n.locale : "uk-UA");
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const fmtDate = (ts) => (ts && ts.toDate ? ts.toDate().toLocaleDateString("uk-UA") : "—");
-const fmtTime = (ts) => (ts && ts.toDate ? ts.toDate().toLocaleString("uk-UA", { dateStyle: "short", timeStyle: "short" }) : "щойно");
+const fmtDate = (ts) => (ts && ts.toDate ? ts.toDate().toLocaleDateString(LOC()) : "—");
+const fmtTime = (ts) => (ts && ts.toDate ? ts.toDate().toLocaleString(LOC(), { dateStyle: "short", timeStyle: "short" }) : tr("щойно"));
 const PROVIDERS = { password: "Email", "google.com": "Google", "microsoft.com": "Microsoft", "github.com": "GitHub" };
 const TICKET_STATUS = { new: "Нове", open: "Відповіли", closed: "Закрите" };
 
@@ -93,7 +95,7 @@ function premiumLabel(u) {
   if (isOwnerEmail(u.email)) return "Назавжди (власник)";
   const p = premiumState(null, u);
   if (!p.active) return u.premium ? "Закінчився" : "—";
-  return p.forever ? "Назавжди" : "до " + p.until.toLocaleDateString("uk-UA");
+  return p.forever ? "Назавжди" : tr("до {0}", p.until.toLocaleDateString(LOC()));
 }
 const hasPremium = (u) => isOwnerEmail(u.email) || premiumState(null, u).active;
 
@@ -251,18 +253,18 @@ dlg.addEventListener("close", async () => {
   const u = premiumTarget;
   const kind = pform.elements.kind.value;
   let value, details;
-  if (kind === "none") { value = null; details = "забрано"; }
-  else if (kind === "forever") { value = { forever: true }; details = "назавжди"; }
+  if (kind === "none") { value = null; details = tr("забрано"); }
+  else if (kind === "forever") { value = { forever: true }; details = tr("назавжди"); }
   else {
     const d = new Date(pform.elements.until.value + "T23:59:59");
     if (isNaN(d) || d < new Date()) { toast("Обери дату в майбутньому.", true); return; }
     value = { until: d };
-    details = "до " + d.toLocaleDateString("uk-UA");
+    details = tr("до {0}", d.toLocaleDateString(LOC()));
   }
   try {
     await SV.setPremium(u.id, value);
     await log(kind === "none" ? "premium_revoke" : "premium_grant", u.email, details);
-    toast("Преміум для " + u.email + ": " + details);
+    toast(tr("Преміум для {0}: {1}", u.email, details));
     await loadUsers(); renderOverview();
   } catch (e) { fail(e); }
 });
@@ -272,14 +274,14 @@ async function toggleBan(u) {
   const ban = !u.banned;
   const ok = await confirmAction(
     ban ? "Заблокувати користувача?" : "Розблокувати користувача?",
-    ban ? u.email + " не зможе писати в підтримку, а на сайті побачить, що акаунт заблоковано." : u.email + " знову зможе користуватись сайтом.",
+    ban ? tr("{0} не зможе писати в підтримку, а на сайті побачить, що акаунт заблоковано.", u.email) : tr("{0} знову зможе користуватись сайтом.", u.email),
     ban ? "Заблокувати" : "Розблокувати"
   );
   if (!ok) return;
   try {
     await SV.setBanned(u.id, ban, me.user.uid);
     await log(ban ? "ban" : "unban", u.email);
-    toast(ban ? "Заблоковано: " + u.email : "Розблоковано: " + u.email);
+    toast(ban ? tr("Заблоковано: {0}", u.email) : tr("Розблоковано: {0}", u.email));
     await loadUsers(); renderOverview();
   } catch (e) { fail(e); }
 }
@@ -319,7 +321,7 @@ function bindAdmins() {
       await SV.addAdmin(uid, email, me.user.uid);
       await log("admin_add", email);
       input.value = "";
-      toast("Додано адміна: " + email);
+      toast(tr("Додано адміна: {0}", email));
       await loadAdmins();
     } catch (err) { fail(err); }
   });
@@ -337,11 +339,11 @@ function renderAdmins() {
     if (me.owner) {
       const rm = el("button", "btn btn--ghost btn--sm admin-btn-danger", "Забрати права"); rm.type = "button";
       rm.addEventListener("click", async () => {
-        if (!(await confirmAction("Забрати права адміна?", a.email + " більше не матиме доступу до адмін-панелі.", "Забрати"))) return;
+        if (!(await confirmAction("Забрати права адміна?", tr("{0} більше не матиме доступу до адмін-панелі.", a.email), "Забрати"))) return;
         try {
           await SV.removeAdmin(a.id);
           await log("admin_remove", a.email);
-          toast("Права забрано: " + a.email);
+          toast(tr("Права забрано: {0}", a.email));
           await loadAdmins();
         } catch (e) { fail(e); }
       });
@@ -376,7 +378,7 @@ function renderTickets() {
     const li = el("li", "admin-ticket" + (t.id === openTicketId ? " is-active" : ""));
     li.tabIndex = 0;
     li.append(el("strong", null, t.name), el("span", "admin-ticket__status admin-ticket__status--" + t.status, TICKET_STATUS[t.status]),
-      el("p", null, t.message.slice(0, 90)), el("span", "admin-muted", fmtTime(t.updatedAt) + (t.uid ? "" : " · гість")));
+      el("p", null, t.message.slice(0, 90)), el("span", "admin-muted", fmtTime(t.updatedAt) + (t.uid ? "" : tr(" · гість"))));
     li.addEventListener("click", () => openTicket(t.id));
     li.addEventListener("keydown", (e) => { if (e.key === "Enter") openTicket(t.id); });
     ul.append(li);
@@ -395,7 +397,7 @@ async function openTicket(id) {
   head.append(el("h2", null, t.name));
   const meta = el("p", "admin-muted");
   const mail = el("a", null, t.email); mail.href = "mailto:" + t.email;
-  meta.append(mail, document.createTextNode(" · " + fmtTime(t.createdAt) + (t.uid ? " · в акаунті" : " · гість")));
+  meta.append(mail, document.createTextNode(" · " + fmtTime(t.createdAt) + (t.uid ? tr(" · в акаунті") : tr(" · гість"))));
   head.append(meta);
   box.append(head);
   if (!t.uid) box.append(el("p", "admin-note", "Це гість — відповідь на сайті він не побачить. Напиши йому на email."));
@@ -453,6 +455,8 @@ async function openTicket(id) {
 /* =========================================================
    ЖУРНАЛ ДІЙ
    ========================================================= */
+// details were saved in Ukrainian ("до 01.02.2027", "назавжди", "забрано"): show them in the current language
+const trDetail = (d) => (/^до /.test(d) ? tr("до {0}", d.slice(3)) : tr(d));
 const ACTIONS = {
   premium_grant: "видав преміум", premium_revoke: "забрав преміум", ban: "заблокував", unban: "розблокував",
   admin_add: "додав адміна", admin_remove: "забрав права адміна", ticket_reply: "відповів у підтримці", ticket_status: "змінив статус звернення",
@@ -467,7 +471,7 @@ async function loadLog() {
     entries.forEach((x) => {
       const li = el("li");
       li.append(el("span", "admin-muted", fmtTime(x.at)),
-        el("span", null, x.byEmail + " " + (ACTIONS[x.action] || x.action) + ": " + x.target + (x.details ? " (" + x.details + ")" : "")));
+        el("span", null, x.byEmail + " " + tr(ACTIONS[x.action] || x.action) + ": " + x.target + (x.details ? " (" + trDetail(x.details) + ")" : "")));
       ul.append(li);
     });
   } catch (e) { fail(e); }
