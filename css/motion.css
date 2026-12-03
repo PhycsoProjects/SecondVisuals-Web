@@ -1,0 +1,94 @@
+/* =========================================================
+   motion.css — анімації сайту: поява блоків при прокрутці, плавні переходи між
+   сторінками, живі наведення, меню й вікна. Усе вимикається, якщо в системі
+   увімкнено «зменшити рух» (prefers-reduced-motion).
+   ========================================================= */
+
+/* ---------- Плавний перехід між сторінками (Chrome/Edge, без JS) ---------- */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 0.16s ease both vt-out; }
+::view-transition-new(root) { animation: 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both vt-in; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* ---------- Шапка й перше враження ---------- */
+.site-header { animation: header-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes header-in { from { opacity: 0; transform: translateY(-14px); } }
+
+/* ---------- Поява блоків при прокрутці (клас додає js/motion.js) ---------- */
+.js-motion [data-reveal] {
+  opacity: 0;
+  transform: translateY(26px) scale(0.985);
+  transition: opacity 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms),
+    transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms);
+}
+.js-motion [data-reveal].is-in { opacity: 1; transform: none; }
+
+/* ---------- Наведення: картки, кнопки, іконки ---------- */
+.card, .plan, .contact-btn, .social-btn, .feature-row__media {
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s ease,
+    border-color 0.25s ease, background-color 0.25s ease;
+}
+.card:hover, .plan:hover, .contact-btn:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 24px 50px -22px rgba(var(--accent-rgb), 0.45), var(--shadow-card);
+  border-color: rgba(var(--accent-rgb), 0.35);
+}
+.card__icon { transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1), background-color 0.25s ease; }
+.card:hover .card__icon { transform: scale(1.12) rotate(-6deg); }
+.social-btn:hover { transform: translateY(-3px) scale(1.04); }
+
+.btn { position: relative; overflow: hidden; }
+.btn:active { transform: translateY(1px) scale(0.97); }
+.btn--primary::after {                      /* блиск, що пробігає по кнопці */
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.7s ease;
+  pointer-events: none;
+}
+.btn--primary:hover::after { left: 130%; }
+
+.nav__link { position: relative; }
+.nav__link::after {                         /* підкреслення, що виїжджає */
+  content: "";
+  position: absolute;
+  left: 14px; right: 14px; bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.nav__link:hover::after, .nav__link[aria-current="page"]::after { transform: scaleX(1); }
+
+.logo { transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.logo:hover { transform: scale(1.04); }
+
+/* ---------- Легке «дихання» великих картинок ---------- */
+@keyframes float-soft { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.js-motion .feature-row__media.is-in { animation: float-soft 7s ease-in-out 1s infinite; }
+
+/* ---------- Меню мови, вікна, повідомлення ---------- */
+.lang-switch__menu:not([hidden]) { animation: pop-in 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: top right; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.96); } }
+.auth-dialog::backdrop { animation: fade-in 0.25s ease both; }
+@keyframes fade-in { from { opacity: 0; } }
+dialog[open] { animation: dialog-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.toast { animation: pop-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* ---------- Плавна зміна теми ---------- */
+body, .card, .plan, .site-header, .site-footer, .btn, input, textarea, select {
+  transition-property: background-color, color, border-color, box-shadow, transform;
+  transition-duration: 0.35s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js-motion [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .site-header, .feature-row__media, .toast, dialog[open] { animation: none !important; }
+  @view-transition { navigation: none; }
+}
