@@ -1,0 +1,17 @@
+name: Перевірки сайту
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Переклади (uk, ru, en, pl)
+        run: node scripts/check-i18n.js
+      - name: Синтаксис скриптів
+        run: for f in js/*.js; do cp "$f" /tmp/x.mjs && node --check /tmp/x.mjs || exit 1; done

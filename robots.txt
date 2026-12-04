@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /settings.html
+Disallow: /link.html
+
+Sitemap: https://secondvisuals.github.io/sitemap.xml

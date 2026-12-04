@@ -1,7 +1,7 @@
 # Second Visuals — сайт
 
 Сайт для **Second Visuals**: клієнт для Minecraft Java Edition (лаунчер + візуальний Fabric-мод).
-Поки що це заготовка, не опублікована.
+Сайт опублікований на GitHub Pages. Мови: українська, російська, англійська, польська.
 
 Чистий HTML, CSS і JS, без фреймворків і без збірки, тож сайт можна викласти на GitHub Pages як є.
 
@@ -58,7 +58,7 @@ python -m http.server 8000
 ## Кнопка «Завантажити»
 
 Усі кнопки «Завантажити» ведуть на
-`https://github.com/PhycsoProjects/SecondVisuals-Web/releases/latest/download/SecondVisuals-Setup.exe`
+`https://github.com/SecondVisuals/secondvisuals.github.io/releases/latest/download/SecondVisuals-Setup.exe`
 — це файл з **останнього релізу** цього репозиторію. Щоб випустити нову версію лаунчера:
 запусти `build-exe.bat` у теці лаунчера (спершу збільш у ньому `VER`) і додай `build\SecondVisuals-Setup.exe` у новий реліз
 (з тією самою назвою файлу). Правити сайт не треба.
@@ -83,7 +83,7 @@ OAuth-клієнта в Google Cloud.
 - Адреса проєкту й публічний ключ (`sb_publishable_…`) — у `js/config.js`. Вони не секретні, так задумано.
   Секретний ключ (`sb_secret_…`) у код не вставляти ніколи.
 - Authentication → URL Configuration: Site URL і Redirect URLs мають містити адресу сайту
-  (https://phycsoprojects.github.io/SecondVisuals-Web/). Новий домен — додати туди.
+  (https://secondvisuals.github.io/). Новий домен — додати туди.
 - Листи (підтвердження, новий пароль) шле вбудований Supabase; у нього ліміт кілька листів на годину.
   Для справжніх користувачів налаштуй власний SMTP: Authentication → Emails → SMTP Settings.
 - Акаунти користувачів видно в Authentication → Users.
@@ -110,3 +110,15 @@ OAuth-клієнта в Google Cloud.
 словнику; без нього текст просто лишиться українським. Не перекладати шматок сторінки: `data-no-i18n`.
 На сторінках є `<meta name="google" content="notranslate">`, щоб автопереклад Chrome не псував це.
 Адмін-панель лишається українською.
+
+## Для пошуку (Google та інші)
+
+- Назви й описи сторінок, canonical, Open Graph і JSON-LD додає `scripts/seo.js` (блок між `seo:start` і `seo:end`).
+- `sitemap.xml` і `robots.txt` генеруються тим самим скриптом. Приватні сторінки (`admin`, `settings`, `link`) закриті від індексації.
+- Адреса змінюється в одному місці: `node scripts/seo.js https://твоя-адреса/`.
+- Після публікації додай сайт у Google Search Console і надішли `sitemap.xml`.
+
+## Перевірки
+
+- `node scripts/check-i18n.js` — чи всі тексти мають переклад на ru, en, pl (запускається і в CI).
+- `js/motion.js` + `css/motion.css` — анімації; вимикаються, якщо в системі стоїть «зменшити рух».
