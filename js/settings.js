@@ -81,12 +81,7 @@ function renderProfile() {
   $('[data-fact="created"]').textContent = created.toLocaleDateString((window.SVI18n ? window.SVI18n.locale : "uk-UA"));
   const plan = $('[data-fact="plan"]');
   plan.innerHTML = "";
-  if (premium && premium.active) {
-    plan.textContent = premium.forever ? "Преміум · назавжди" : "Преміум · до " + premium.until.toLocaleDateString((window.SVI18n ? window.SVI18n.locale : "uk-UA"));
-  } else {
-    plan.append("Безкоштовний · ");
-    const a = document.createElement("a"); a.href = "pricing.html"; a.textContent = "Що дає Преміум"; plan.append(a);
-  }
+  plan.textContent = "Безкоштовно · усі функції відкриті";
 
   // Безпека: для входу через Google/Microsoft пароль не потрібен
   const prov = providerOf(user);

@@ -296,12 +296,7 @@
       // Преміум, роль і блокування — коли профіль підвантажився з бази
       const prem = account && account.premium;
       const premEl = $("[data-auth-premium]");
-      premEl.hidden = !(prem && prem.active);
-      if (prem && prem.active) {
-        premEl.textContent = prem.forever
-          ? "Преміум · назавжди"
-          : "Преміум · до " + prem.until.toLocaleDateString((window.SVI18n ? window.SVI18n.locale : "uk-UA"));
-      }
+      premEl.hidden = true;   // усе безкоштовне, значка преміуму немає
       const roleEl = $("[data-auth-role]");
       roleEl.hidden = !(account && account.admin);
       roleEl.textContent = account && account.admin ? (account.title || (account.owner ? "Власник" : "Адмін")) : "";

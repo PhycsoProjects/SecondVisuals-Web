@@ -4,7 +4,7 @@
 // Safe to run again: the block between the "seo:start" / "seo:end" markers is replaced.
 const fs = require("fs");
 const BASE = (process.argv[2] || "https://secondvisuals.github.io/").replace(/\/?$/, "/");
-const PAGES = ["index", "features", "pricing", "support"];       // public pages; settings, admin and link stay noindex
+const PAGES = ["index", "features", "support"];       // public pages; settings, admin and link stay noindex
 const IMAGE = BASE + "assets/og-image.png";
 
 function pick(html, re) { const m = html.match(re); return m ? m[1] : ""; }
