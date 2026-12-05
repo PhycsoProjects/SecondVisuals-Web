@@ -96,6 +96,8 @@ function shimProfile(r) {
     premium,
     banned: r.banned_at ? { by: r.banned_by, at: ts(r.banned_at) } : undefined,
     settings: r.settings || undefined,
+    mcName: r.mc_name || "",
+    mcUuid: r.mc_uuid || "",
   };
 }
 

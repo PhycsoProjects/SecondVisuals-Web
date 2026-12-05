@@ -82,6 +82,7 @@ function renderProfile() {
   const plan = $('[data-fact="plan"]');
   plan.innerHTML = "";
   plan.textContent = "Безкоштовно · усі функції відкриті";
+  $('[data-fact="minecraft"]').textContent = profile && profile.mcName ? profile.mcName : "Не привʼязано · увійди в лаунчері через Microsoft";
 
   // Безпека: для входу через Google/Microsoft пароль не потрібен
   const prov = providerOf(user);

@@ -2,6 +2,8 @@
    Згенеровано з файлів перекладів; шаблони з {0} підставляють шматок тексту (див. i18n.js). */
 window.SV_I18N = {
  "ru": {
+  "Не привʼязано · увійди в лаунчері через Microsoft": "Не привязан · войди в лаунчере через Microsoft",
+  "Minecraft": "Minecraft",
   "Second Visuals безкоштовний. Усі функції відкриті для всіх.": "Second Visuals бесплатный. Все функции открыты для всех.",
   "Усі ефекти доступні одразу й безкоштовно.": "Все эффекты доступны сразу и бесплатно.",
   "Безкоштовно · усі функції відкриті": "Бесплатно · все функции открыты",
@@ -462,6 +464,8 @@ window.SV_I18N = {
   "Звернення надіслано. Відповімо на": "Обращение отправлено. Ответим на"
  },
  "en": {
+  "Не привʼязано · увійди в лаунчері через Microsoft": "Not linked · sign in to the launcher with Microsoft",
+  "Minecraft": "Minecraft",
   "Second Visuals безкоштовний. Усі функції відкриті для всіх.": "Second Visuals is free. All features are open to everyone.",
   "Усі ефекти доступні одразу й безкоштовно.": "All effects are available right away, for free.",
   "Безкоштовно · усі функції відкриті": "Free · all features unlocked",
@@ -922,6 +926,8 @@ window.SV_I18N = {
   "Звернення надіслано. Відповімо на": "Ticket sent. We will reply to"
  },
  "pl": {
+  "Не привʼязано · увійди в лаунчері через Microsoft": "Nie powiązano · zaloguj się w launcherze przez Microsoft",
+  "Minecraft": "Minecraft",
   "Second Visuals безкоштовний. Усі функції відкриті для всіх.": "Second Visuals jest darmowy. Wszystkie funkcje są otwarte dla wszystkich.",
   "Усі ефекти доступні одразу й безкоштовно.": "Wszystkie efekty są dostępne od razu i za darmo.",
   "Безкоштовно · усі функції відкриті": "Za darmo · wszystkie funkcje otwarte",
