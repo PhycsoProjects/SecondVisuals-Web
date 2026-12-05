@@ -266,6 +266,18 @@ export async function saveAvatar(user, dataUrl) {
   ok(await sb.from("avatars").upsert({ uid: user.uid, data: dataUrl, updated_at: new Date().toISOString() }));
 }
 
+// Скін: PNG 64×64 як data-URL і тип рук (classic | slim). Таблицю створює supabase/skins.sql
+export async function loadSkin(user) {
+  const r = await sb.from("skins").select("data,model").eq("uid", user.uid).maybeSingle();
+  if (r.error) throw r.error;
+  return r.data || null;
+}
+
+export async function saveSkin(user, dataUrl, model) {
+  if (!dataUrl) return ok(await sb.from("skins").delete().eq("uid", user.uid));
+  ok(await sb.from("skins").upsert({ uid: user.uid, data: dataUrl, model, updated_at: new Date().toISOString() }));
+}
+
 // Перед зміною пароля / email перевіряємо поточний пароль
 export async function checkPassword(email, password) {
   ok(await sb.auth.signInWithPassword({ email, password }));

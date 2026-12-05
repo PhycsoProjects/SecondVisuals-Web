@@ -5,7 +5,7 @@
    ========================================================= */
 
 import * as SV from "./sv-supabase.js";
-const { onAccount, saveSettings, saveAvatar, notifyAccountChanged, providerOf, RECOVERY } = SV;
+const { onAccount, saveSettings, saveAvatar, loadSkin, saveSkin, notifyAccountChanged, providerOf, RECOVERY } = SV;
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -162,6 +162,92 @@ $("[data-avatar-remove]").addEventListener("click", async (ev) => {
       notifyAccountChanged();
       toast("Фото прибрано — тепер замість нього літера.");
     } catch (e) { toast(errorText(e), true); }
+  });
+});
+
+/* ---------- Скін ---------- */
+const skinView = $("[data-skin-view]");
+const skinFile = $("[data-skin-file]");
+let skinData = null, skinModel = "classic";
+
+function drawSkin() {
+  const ctx = skinView.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, 128, 256);
+  $("[data-skin-remove]").hidden = !skinData;
+  if (!skinData) {
+    ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Скіна немає", 64, 128);
+    return;
+  }
+  const img = new Image();
+  img.onload = () => {
+    const k = 8, aw = skinModel === "slim" ? 3 : 4;
+    const part = (sx, sy, w, h, dx, dy) => ctx.drawImage(img, sx, sy, w, h, dx * k, dy * k, w * k, h * k);
+    part(4, 20, 4, 12, 4, 20); part(20, 52, 4, 12, 8, 20);
+    part(20, 20, 8, 12, 4, 8);
+    part(44, 20, aw, 12, 4 - aw, 8); part(36, 52, aw, 12, 12, 8);
+    part(8, 8, 8, 8, 4, 0);
+    part(4, 36, 4, 12, 4, 20); part(4, 52, 4, 12, 8, 20);
+    part(20, 36, 8, 12, 4, 8);
+    part(44, 36, aw, 12, 4 - aw, 8); part(52, 52, aw, 12, 12, 8);
+    part(40, 8, 8, 8, 4, 0);
+  };
+  img.src = skinData;
+}
+
+// Старий 64×32 → 64×64 (ліві рука й нога — дзеркало правих)
+async function toSkinDataUrl(file) {
+  const bmp = await createImageBitmap(file);
+  if (bmp.width !== 64 || (bmp.height !== 64 && bmp.height !== 32)) throw new Error("not-skin");
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(bmp, 0, 0);
+  if (bmp.height === 32) {
+    for (const [sx, sy, dx, dy] of [[0, 16, 16, 48], [40, 16, 32, 48]]) {
+      ctx.save(); ctx.translate(dx + 16, dy); ctx.scale(-1, 1);
+      ctx.drawImage(bmp, sx, sy, 16, 16, 0, 0, 16, 16);
+      ctx.restore();
+    }
+  }
+  return c.toDataURL("image/png");
+}
+
+async function loadMySkin() {
+  try {
+    const s = await loadSkin(account.user);
+    skinData = s ? s.data : null; skinModel = s ? s.model : "classic";
+  } catch (e) { skinData = null; console.warn("[settings] skin", e); }
+  const r = $('[name="skin-model"][value="' + skinModel + '"]'); if (r) r.checked = true;
+  drawSkin();
+}
+onAccount(() => { if (account) loadMySkin(); });
+
+$("[data-skin-pick]").addEventListener("click", () => skinFile.click());
+skinFile.addEventListener("change", async () => {
+  const file = skinFile.files[0];
+  skinFile.value = "";
+  if (!file || !account) return;
+  if (file.type !== "image/png") { toast("Потрібен файл PNG.", true); return; }
+  try {
+    const url = await toSkinDataUrl(file);
+    await saveSkin(account.user, url, skinModel);
+    skinData = url; drawSkin();
+    toast("Скін збережено. Лаунчер підтягне його.");
+  } catch (e) {
+    console.error("[settings] skin", e);
+    toast(e.message === "not-skin" ? "Це не скін: потрібен PNG 64×64 або 64×32." : errorText(e), true);
+  }
+});
+$$('[name="skin-model"]').forEach((r) => r.addEventListener("change", async () => {
+  skinModel = r.value; drawSkin();
+  if (skinData && account) { try { await saveSkin(account.user, skinData, skinModel); } catch (e) { toast(errorText(e), true); } }
+}));
+$("[data-skin-remove]").addEventListener("click", async (ev) => {
+  await busy(ev.currentTarget, async () => {
+    try { await saveSkin(account.user, null); skinData = null; drawSkin(); toast("Скін прибрано."); }
+    catch (e) { toast(errorText(e), true); }
   });
 });
 

@@ -105,6 +105,23 @@
                 </div>
               </div>
 
+              <div class="settings-skin" data-skin-card>
+                <canvas class="settings-skin__view" width="128" height="256" data-skin-view aria-label="Попередній перегляд скіна"></canvas>
+                <div class="settings-skin__side">
+                  <h3 class="settings-skin__title">Скін</h3>
+                  <p class="form__hint">PNG 64×64 (або старий 64×32). Його підтягне лаунчер, і в грі замість Стіва буде твій скін.</p>
+                  <div class="settings-buttons">
+                    <button class="btn btn--primary btn--sm" type="button" data-skin-pick>Завантажити скін</button>
+                    <button class="btn btn--ghost btn--sm" type="button" data-skin-remove hidden>Прибрати скін</button>
+                  </div>
+                  <div class="settings-buttons">
+                    <label class="settings-skin__model"><input type="radio" name="skin-model" value="classic" checked> Класичні руки</label>
+                    <label class="settings-skin__model"><input type="radio" name="skin-model" value="slim"> Тонкі руки</label>
+                  </div>
+                  <input type="file" accept="image/png" data-skin-file hidden>
+                </div>
+              </div>
+
               <form class="settings-form" data-nick-form novalidate>
                 <div class="form__field">
                   <label class="form__label" for="settings-nick">Нік</label>

@@ -426,3 +426,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Скін ---------- */
+.settings-skin { display: flex; gap: 24px; align-items: flex-start; margin: 4px 0 24px; flex-wrap: wrap; }
+.settings-skin__view { width: 128px; height: 256px; border-radius: 18px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); image-rendering: pixelated; }
+.settings-skin__side { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 12px; }
+.settings-skin__title { margin: 0; font-size: 1.05rem; }
+.settings-skin__model { display: inline-flex; align-items: center; gap: 6px; font-size: .92rem; cursor: pointer; }
